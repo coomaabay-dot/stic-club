@@ -1,4 +1,7 @@
-from fastapi import FastAPI, Depends
+from app.security import get_current_admin
+from fastapi import FastAPI, Depends, HTTPException
+from pydantic import BaseModel
+from app.security import authenticate_admin, create_access_token
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -132,3 +135,72 @@ db: Session = Depends(get_db)
 "message": "Research application submitted successfully",
 "application_id": new_application.application_id
 }
+
+class AdminLogin(BaseModel):
+    username: str
+    password: str
+
+@app.post("/admin/login")
+def admin_login(data: AdminLogin):
+    if not authenticate_admin(data.username, data.password):
+        raise HTTPException(
+status_code=401,
+detail="Incorrect username or password"
+)
+
+    token = create_access_token(data.username)
+
+    return {
+"access_token": token,
+"token_type": "bearer"
+}
+
+#ADMIN: Retrieve Project Ideas
+@app.get("/admin/applications/project-ideas")
+def get_project_ideas(
+db: Session = Depends(get_db),
+admin: str = Depends(get_current_admin)
+):
+    return db.query(models.ProjectIdea).order_by(
+models.ProjectIdea.submitted_at.desc()
+).all()
+
+#ADMIN: Retrieve Feedback
+@app.get("/admin/applications/feedback")
+def get_feedback(
+db: Session = Depends(get_db),
+admin: str = Depends(get_current_admin)
+):
+    return db.query(models.Feedback).order_by(
+models.Feedback.submitted_at.desc()
+).all()
+
+#ADMIN: Retrieve Analysis Applications
+@app.get("/admin/applications/analysis")
+def get_analysis_applications(
+db: Session = Depends(get_db),
+admin: str = Depends(get_current_admin)
+):
+    return db.query(models.AnalysisApplication).order_by(
+models.AnalysisApplication.submitted_at.desc()
+).all()
+
+#ADMIN: Retrieve Implementation Applications
+@app.get("/admin/applications/implementation")
+def get_implementation_applications(
+db: Session = Depends(get_db),
+admin: str = Depends(get_current_admin)
+):
+    return db.query(models.ImplementationApplication).order_by(
+models.ImplementationApplication.submitted_at.desc()
+).all()
+
+#ADMIN: Retrieve Research Applications
+@app.get("/admin/applications/research")
+def get_research_applications(
+db: Session = Depends(get_db),
+admin: str = Depends(get_current_admin)
+):
+    return db.query(models.ResearchApplication).order_by(
+models.ResearchApplication.submitted_at.desc()
+).all()
