@@ -11,6 +11,7 @@ import ResearchForm from './components/ResearchForm.jsx';
 import ImplementationForm from './components/ImplementationForm.jsx';
 import DepartmentApplications from "./pages/DepartmentApplications.jsx";
 import FeedbackForm from "./components/FeedbackForm";
+import Admin from './pages/Admin';
 function App() {
 return (
 <div className="website">
@@ -39,6 +40,8 @@ element={<ImplementationForm/>} />
 element={<DepartmentApplications/>} />
 <Route path="/feedback"
 element={<FeedbackForm />} />
+<Route path="/admin"
+element={<Admin />} />
        <Route path="/" element={
         <>
 
@@ -55,6 +58,9 @@ element={<FeedbackForm />} />
 <Link to="/projectideas">ProjectIdeas</Link>
 <Link to="/apply">Apply</Link>
 <Link to="/feedback">Feedback</Link>
+{window.location.hostname =="localhost" && (
+  <Link to="/admin">Admin</Link>
+)}
 <a href="/#contact">Contact</a>
 </nav>
 </header>
