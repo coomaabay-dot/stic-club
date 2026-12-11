@@ -1,8 +1,95 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { adminLogin,getApplications  } from "../services/api";
 import "./Admin.css";
 
 function Admin() {
 const [activePage, setActivePage] = useState("Dashboard");
+// Admin authentication and application data
+const [token, setToken] = useState(
+    localStorage.getItem("adminToken")
+    );
+    
+    const [applications, setApplications] = useState([]);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
+    // Admin login information
+const [username, setUsername] = useState("");
+const [password, setPassword] = useState("");
+
+// Admin login handler
+async function handleLogin(e) {
+e.preventDefault();
+
+setLoading(true);
+setError("");
+
+try {
+const accessToken = await adminLogin(username, password);
+
+localStorage.setItem("adminToken", accessToken);
+setToken(accessToken);
+setPassword("");
+
+} catch (err) {
+setError(err.message);
+
+} finally {
+setLoading(false);
+}
+}
+
+    // Application categories and database retrieval
+const applicationCategories = {
+"Project Ideas": "project-ideas",
+"Feedback": "feedback",
+"Analysis Committee": "analysis",
+"Implementation": "implementation",
+"Research Department": "research"
+};
+
+// Retrieve applications from Render
+useEffect(() => {
+if (!token) return;
+
+async function loadApplications() {
+setLoading(true);
+setError("");
+
+try {
+if (activePage === "Dashboard") {
+const results = await Promise.all(
+Object.entries(applicationCategories).map(
+async ([name, category]) => {
+const data = await getApplications(category, token);
+
+return data.map(item => ({
+...item,
+categoryName: name
+}));
+}
+)
+);
+
+setApplications(results.flat());
+
+} else {
+const category = applicationCategories[activePage];
+
+if (category) {
+const data = await getApplications(category, token);
+setApplications(data);
+}
+}
+
+} catch (err) {
+setError(err.message);
+} finally {
+setLoading(false);
+}
+}
+
+loadApplications();
+}, [token, activePage]);
 
 const menuItems = [
 { name: "Dashboard", icon: "▦" },
@@ -12,6 +99,43 @@ const menuItems = [
 { name: "Implementation", icon: "⚙" },
 { name: "Research Department", icon: "⌘" },
  ];
+// Show login screen if administrator is not authenticated
+if (!token) {
+return (
+<div className="admin-login-page">
+<form className="admin-login-card" onSubmit={handleLogin}>
+<div className="admin-logo">S</div>
+
+<h1>STIC CLUB</h1>
+<p>Administrator Portal</p>
+
+<label>Username</label>
+<input
+type="text"
+value={username}
+onChange={(e) => setUsername(e.target.value)}
+placeholder="Enter your username"
+required
+/>
+
+<label>Password</label>
+<input
+type="password"
+value={password}
+onChange={(e) => setPassword(e.target.value)}
+placeholder="Enter your password"
+required
+/>
+
+{error && <p className="admin-error">{error}</p>}
+
+<button type="submit" disabled={loading}>
+{loading ? "Signing in..." : "Login"}
+</button>
+</form>
+</div>
+);
+}
 
 return (
 <div className="admin-layout">
@@ -96,33 +220,37 @@ organize club activities from one place.
 <div className="stat-card">
 <span className="stat-icon">▦</span>
 <p>Total Applications</p>
-<h2>—</h2>
-<small>Awaiting database connection</small>
+<h2>{applications.length}</h2>
+<small>All student submissions</small>
 </div>
 
 <div className="stat-card">
 <span className="stat-icon">💡</span>
 <p>Project Ideas</p>
-<h2>—</h2>
-<small>Application records</small>
+<h2>{applications.filter(a => a.categoryName === "Project Ideas").length}</h2>
+<small>Project idea submissions</small>
 </div>
 
 <div className="stat-card">
 <span className="stat-icon">✉</span>
 <p>Feedback</p>
-<h2>—</h2>
-<small>Feedback submissions</small>
+<h2>{applications.filter(a => a.categoryName === "Feedback").length}</h2>
+<small>Student feedback</small>
 </div>
 
 <div className="stat-card">
 <span className="stat-icon">◈</span>
 <p>Department Applications</p>
-<h2>—</h2>
+<h2>
+{applications.filter(a =>
+["Analysis Committee", "Implementation", "Research Department"]
+.includes(a.categoryName)
+).length}
+</h2>
 <small>Department submissions</small>
 </div>
 
 </section>
-
 <section className="admin-content-card">
 
 <div className="admin-card-heading">
@@ -136,13 +264,54 @@ View All →
 </button>
 </div>
 
+<div className="admin-applications-list">
+{loading && <p>Loading applications...</p>}
+
+{error && <p className="admin-error">{error}</p>}
+
+{!loading && !error && applications.length === 0 && (
 <div className="admin-empty-state">
 <div className="empty-icon">▤</div>
-<h3>Application records will appear here</h3>
-<p>
-Connect the dashboard to the backend to
-retrieve and manage submitted applications.
+<h3>No applications yet</h3>
+<p>New student submissions will appear here.</p>
+</div>
+)}
+
+{!loading && !error &&
+[...applications]
+.sort((a, b) =>
+new Date(b.submitted_at) - new Date(a.submitted_at)
+)
+.slice(0, 5)
+.map((app) => (
+<div className="admin-application-row" key={app.application_id}>
+<div>
+<div>
+<strong>{app.full_name}</strong>
+<p>{app.categoryName}</p>
+
+{Object.entries(app)
+.filter(([key]) =>
+![ "id", "application_id", "full_name", "categoryName", "submitted_at" ].includes(key)
+)
+.map(([key, value]) => (
+<p key={key}>
+<strong>{key.replaceAll("_", " ")}:</strong>{" "}
+{value === null ? "Not provided" : String(value)}
 </p>
+))}
+</div>
+
+<small>
+{app.submitted_at
+? new Date(app.submitted_at).toLocaleDateString()
+: "Date unavailable"}
+</small>
+</div>
+</div>
+))
+}
+
 </div>
 
 </section>
