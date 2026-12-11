@@ -69,7 +69,8 @@ return data.access_token;
 
 // ==========================================
 // 3. RETRIEVE APPLICATIONS
-// ============================================
+// ==========================================
+
 export async function getApplications(category, token) {
     const response = await fetch(
     `${API_BASE_URL}/admin/applications/${category}`,
@@ -83,6 +84,12 @@ export async function getApplications(category, token) {
     
     const data = await response.json();
     
+    if (response.status === 401) {
+    const error = new Error("Your session has expired. Please log in again.");
+    error.status = 401;
+    throw error;
+    }
+    
     if (!response.ok) {
     throw new Error(
     data.detail || "Unable to retrieve applications."
@@ -91,3 +98,4 @@ export async function getApplications(category, token) {
     
     return data;
     }
+    

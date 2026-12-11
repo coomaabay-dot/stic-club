@@ -278,7 +278,7 @@ required
 
 <div className="form-field">
 <label>
-Have you participated in a STIC Club activity before? *
+Have you participated in Club activity before? *
 </label>
 
 <select
