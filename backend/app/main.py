@@ -29,6 +29,7 @@ app.add_middleware(
         "https://stic-club.onrender.com",
         "http://localhost:5173",
         "http://127.0.0.1:5173"
+        "https://stic-portal.netlify.app"
  ],
     allow_credentials=True,
     allow_methods=["*"],
